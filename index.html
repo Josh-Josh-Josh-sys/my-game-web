@@ -1377,11 +1377,7 @@
             }, 500);
 
             function enterPlayMode() {
-                gameStage.classList.add('is-playing');
-                document.body.classList.add('playing-lock');
-                window.isGamePlaying = true;
-                if (typeof window.resizeGameCanvas === 'function') window.resizeGameCanvas();
-                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+                window.open('https://josh-josh-josh-sys.github.io/my-game/', '_blank', 'noopener,noreferrer');
             }
 
             function exitPlayMode() {
