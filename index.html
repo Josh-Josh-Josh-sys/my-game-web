@@ -3,38 +3,126 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>藍色東西 | 官方網站</title>
-  <!-- 引入免費像素字體 -->
+  <title>藍色東西 | THE BLUE THING</title>
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="hero">
     <h1 class="title">藍色東西</h1>
-    <p class="subtitle">BLUE THING</p>
-    <p class="desc">一觸到底的 2D 像素極速衝刺遊戲！控制神秘的藍色東西，煞不住就放箱子急煞，順便炸飛敵人。</p>
-    <!-- 連到你原本的獨立遊戲儲存庫 -->
+    <p class="subtitle">THE BLUE THING</p>
     <a href="https://josh-josh-josh-sys.github.io/my-game/" target="_blank" class="play-btn">▶ 立即遊玩</a>
   </header>
 
   <main>
-    <section class="card">
-      <h2>遊戲畫面</h2>
-      <img src="images/preview.png" alt="藍色東西 遊戲畫面截圖" class="preview-img">
+    <section class="section">
+      <h2>遊戲簡介：</h2>
+      <p class="intro-text">一款靠反應力及手速決勝的 2D 像素遊戲，在獲得金幣賺取分數的同時，敵人也在持續增加，很好玩。</p>
     </section>
 
-    <section class="card">
-      <h2>玩法與操作</h2>
-      <ul>
-        <li><strong>移動衝刺：</strong>使用方向鍵 / WASD（手機可滑動螢幕），角色會直線衝刺直到撞牆。</li>
-        <li><strong>放箱急煞：</strong>按下空白鍵（手機點擊螢幕）在前方放置木箱擋住去路，箱子倒數裂開後還會爆炸傷害敵人。</li>
-        <li><strong>收集與生存：</strong>吃金幣得分並小心更強的敵人出現，躲避十字雷射光束，撿取蘋果回復狀態。</li>
-      </ul>
+    <section class="section">
+      <h2>玩法：</h2>
+      <ol class="rules-list">
+        <li>按下方向後會直線滑行直到碰到障礙物。</li>
+        <li>移動時可在前方 3 格放置木箱急煞或擋住敵人，一段時間後爆炸並對敵人造成傷害。</li>
+        <li>拾取金幣得分，隨著金幣變多遊戲難度將提升。</li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2>操控：</h2>
+      <div class="table-wrap">
+        <table class="control-table">
+          <thead>
+            <tr>
+              <th>設備</th>
+              <th>電腦（鍵盤／滑鼠）</th>
+              <th>手機／平板（觸控）</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="label-cell">移動</td>
+              <td>W A S D 或 上下左右</td>
+              <td>手指朝上下左右滑動</td>
+            </tr>
+            <tr>
+              <td class="label-cell">放箱子</td>
+              <td>Space 空白鍵 或 點擊滑鼠左鍵</td>
+              <td>角色移動中輕點螢幕</td>
+            </tr>
+            <tr>
+              <td class="label-cell">重新開始</td>
+              <td>結束畫面按任意鍵或點擊滑鼠</td>
+              <td>結束畫面輕點螢幕</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>遊戲內容介紹：</h2>
+      <div class="items-grid">
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/blue.png" alt="小藍">
+          </div>
+          <div class="item-desc">
+            <strong>小藍：</strong>我們可愛的主角，看似無害但會在身上帶數不盡的爆裂物，是個危險人物。
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/coin.png" alt="金幣">
+          </div>
+          <div class="item-desc">
+            <strong>金幣：</strong>POINT +1，隨機生成一隻敵人。蒐集的金幣越多敵人會越強喔！
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/box.png" alt="木箱">
+          </div>
+          <div class="item-desc">
+            <strong>木箱：</strong>移動時能放置於前方 3 格作為立足點；一段時間後會伴隨著爆炸消失，並對敵人造成傷害。
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/red-apple.png" alt="紅蘋果">
+          </div>
+          <div class="item-desc">
+            <strong>紅蘋果：</strong>回復生命值，維持生存的重要補給。
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/orange.png" alt="小橘（敵人）">
+          </div>
+          <div class="item-desc">
+            <strong>小橘（敵人）：</strong>明明是設計來當 boss 的，但小怪程式還沒寫好，只好自己充當小怪。會發射藍藍的十字光束。
+          </div>
+        </div>
+
+        <div class="item-card">
+          <div class="item-icon">
+            <img src="images/gold-apple.png" alt="金蘋果">
+          </div>
+          <div class="item-desc">
+            <strong>金蘋果：</strong>稀有的掉落物，可以回復更多生命值。
+          </div>
+        </div>
+      </div>
     </section>
   </main>
 
   <footer>
-    <p>© 藍色東西 ｜ 使用 HTML5 Canvas 與原生 JavaScript 製作</p>
+    <p>© 藍色東西 THE BLUE THING ｜ 使用 HTML5 Canvas 與原生 JavaScript 製作</p>
   </footer>
 </body>
 </html>
