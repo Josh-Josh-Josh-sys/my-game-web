@@ -1,128 +1,1894 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>藍色東西 | THE BLUE THING</title>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Press+Start+2P&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>藍色東西 | BETA v12.27 — 像素迷宮高速生存動作遊戲 (升級展示版)</title>
+    <meta name="description" content="衝刺、急停、閃避光束！《藍色東西》PokéSurvivor 復古像素圖鑑風互動展示頁。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Noto+Sans+TC:wght@400;500;700;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #2c3e50;
+            --bg-mid: #34495e;
+            --card-bg: #fffdf5;
+            --card-muted: #f4efe0;
+            --ink: #1e293b;
+            --shadow: #0f172a;
+            --blue: #3498db;
+            --blue-light: #7dd3fc;
+            --red: #e74c3c;
+            --yellow: #f1c40f;
+            --green: #2ecc71;
+            --crt-bg: #13222e;
+            --font-pixel-en: 'Silkscreen', monospace;
+            --font-pixel-zh: 'DotGothic16', 'Cubic 11', 'Noto Sans TC', sans-serif;
+            --font-body: 'Noto Sans TC', sans-serif;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            margin: 0;
+            padding: 0;
+            color: var(--ink);
+            font-family: var(--font-body);
+            line-height: 1.65;
+            background-color: var(--bg-dark);
+            background-image:
+                linear-gradient(180deg, rgba(44, 62, 80, 0.92) 0%, rgba(52, 73, 94, 0.96) 100%),
+                linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+            background-size: 100% 100%, 24px 24px, 24px 24px;
+            overflow-x: hidden;
+        }
+
+        body.playing-lock { overflow: hidden; }
+
+        canvas, img {
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1080px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ========== Scroll Reveal Animations ========== */
+        .reveal {
+            opacity: 0;
+            transform: translateY(18px);
+            transition: opacity 0.45s ease, transform 0.45s ease;
+        }
+        .reveal.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes pulseLed {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.45; }
+        }
+
+        /* ========== Top Pixel HUD Navbar ========== */
+        .hud-nav {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: #1e293b;
+            border-bottom: 3px solid #0f172a;
+            box-shadow: 0 4px 0 rgba(15, 23, 42, 0.45);
+        }
+
+        .hud-nav-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            min-height: 58px;
+            padding: 8px 20px;
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        .hud-brand {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: var(--card-bg);
+            font-family: var(--font-pixel-zh);
+            font-size: 1.15rem;
+            letter-spacing: 0.05em;
+        }
+
+        .hud-brand-dot {
+            width: 16px;
+            height: 16px;
+            background: var(--blue);
+            border: 2px solid #fffdf5;
+            box-shadow: 2px 2px 0 #0f172a;
+            animation: floatSlow 2.4s ease-in-out infinite;
+        }
+
+        .hud-links {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .hud-links a {
+            color: #e2e8f0;
+            text-decoration: none;
+            font-family: var(--font-pixel-zh);
+            font-size: 0.94rem;
+            padding: 5px 10px;
+            border: 2px solid transparent;
+            transition: background-color 0.12s, border-color 0.12s, color 0.12s;
+        }
+
+        .hud-links a:hover {
+            background: #334155;
+            border-color: var(--yellow);
+            color: var(--yellow);
+        }
+
+        .scroll-exp-track {
+            width: 100%;
+            height: 4px;
+            background: #0f172a;
+        }
+
+        .scroll-exp-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--blue), var(--green), var(--yellow));
+            transition: width 0.08s linear;
+        }
+
+        /* ========== Pixel Buttons ========== */
+        .px-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: var(--font-pixel-zh);
+            font-size: 1.02rem;
+            font-weight: 700;
+            padding: 11px 20px;
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            cursor: pointer;
+            text-decoration: none;
+            color: var(--ink);
+            background: var(--card-bg);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+            user-select: none;
+        }
+
+        .px-btn:hover { filter: brightness(1.06); }
+        .px-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--shadow);
+        }
+
+        .px-btn-blue { background: var(--blue); color: #fff; }
+        .px-btn-yellow { background: var(--yellow); color: var(--ink); }
+        .px-btn-green { background: var(--green); color: var(--ink); }
+        .px-btn-red { background: var(--red); color: #fff; }
+        .px-btn-sm {
+            padding: 6px 14px;
+            font-size: 0.88rem;
+            box-shadow: 3px 3px 0px var(--shadow);
+        }
+        .px-btn-sm:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0px var(--shadow);
+        }
+
+        /* ========== Shared Section Headers ========== */
+        section { padding: 54px 0; }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .section-title-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 8px 18px;
+        }
+
+        .section-tag {
+            font-family: var(--font-pixel-en);
+            font-size: 0.78rem;
+            font-weight: 700;
+            background: var(--ink);
+            color: var(--yellow);
+            padding: 3px 8px;
+            letter-spacing: 0.06em;
+        }
+
+        .section-title {
+            margin: 0;
+            font-family: var(--font-pixel-zh);
+            font-size: 1.48rem;
+            color: var(--ink);
+        }
+
+        /* ========== ① Hero + Live Diorama + Game Stage ========== */
+        .hero-section { padding: 42px 0 32px; }
+
+        .hero-card {
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 6px 6px 0px var(--shadow);
+            padding: 28px;
+        }
+
+        .hero-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 14px;
+            margin-bottom: 22px;
+            border-bottom: 3px dashed #cbd5e1;
+        }
+
+        .hero-badge {
+            font-family: var(--font-pixel-en);
+            font-size: 0.84rem;
+            font-weight: 700;
+            background: var(--blue);
+            color: #fff;
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--shadow);
+            padding: 4px 10px;
+        }
+
+        .hero-status {
+            font-family: var(--font-pixel-en);
+            font-size: 0.82rem;
+            color: #475569;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: var(--green);
+            border: 2px solid var(--ink);
+            animation: pulseLed 1.4s infinite;
+        }
+
+        .hero-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 0.95fr;
+            gap: 28px;
+            align-items: center;
+        }
+
+        .hero-title {
+            margin: 0 0 12px;
+            font-family: var(--font-pixel-zh);
+            font-size: clamp(2.5rem, 5vw, 3.8rem);
+            line-height: 1.12;
+            color: var(--ink);
+            letter-spacing: 0.06em;
+            text-shadow: 4px 4px 0px #bae6fd;
+        }
+
+        .hero-slogan {
+            margin: 0 0 22px;
+            font-size: 1.05rem;
+            font-weight: 500;
+            color: #334155;
+            min-height: 3.2em;
+        }
+
+        .hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        /* Live Hero Pixel Diorama */
+        .diorama-frame {
+            background: #1e293b;
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 10px;
+        }
+
+        .diorama-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-family: var(--font-pixel-en);
+            font-size: 0.72rem;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+        }
+
+        #heroDiorama {
+            display: block;
+            width: 100%;
+            height: auto;
+            background: var(--crt-bg);
+            border: 2px solid #0f172a;
+        }
+
+        /* Embedded Game Stage */
+        .game-bezel {
+            margin-top: 26px;
+            background: #1e293b;
+            border: 3px solid var(--ink);
+            box-shadow: 6px 6px 0px var(--shadow);
+            padding: 14px;
+        }
+
+        .game-bezel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+            color: #e2e8f0;
+            font-family: var(--font-pixel-en);
+            font-size: 0.8rem;
+        }
+
+        .bezel-leds {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .led {
+            width: 11px;
+            height: 11px;
+            border: 2px solid #0f172a;
+        }
+        .led-red { background: var(--red); }
+        .led-yellow { background: var(--yellow); }
+        .led-green { background: var(--green); }
+
+        #game-stage {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            max-height: 440px;
+            background: #243342;
+            border: 3px solid #0f172a;
+            overflow: hidden;
+        }
+
+        #game-stage.is-playing {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            max-height: none;
+            aspect-ratio: auto;
+            z-index: 9999;
+            border: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #243342;
+        }
+
+        .stage-idle-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.62);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+        }
+
+        #game-stage.is-playing .stage-idle-overlay { display: none; }
+
+        .idle-prompt-box {
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 18px 24px;
+            max-width: 440px;
+        }
+
+        .idle-prompt-box p {
+            margin: 0 0 14px;
+            font-size: 0.92rem;
+            color: #334155;
+        }
+
+        .stage-playing-hud {
+            display: none;
+            position: fixed;
+            top: 14px;
+            right: 14px;
+            z-index: 10001;
+            gap: 10px;
+        }
+
+        #game-stage.is-playing .stage-playing-hud { display: flex; }
+
+        .mobile-controls {
+            display: none;
+            position: fixed;
+            bottom: 18px;
+            left: 18px;
+            right: 18px;
+            z-index: 10001;
+            justify-content: space-between;
+            align-items: flex-end;
+            pointer-events: none;
+        }
+        #game-stage.is-playing .mobile-controls.show-touch { display: flex; }
+
+        .dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 48px);
+            grid-template-rows: repeat(3, 48px);
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .dpad-btn, .touch-box-btn {
+            font-family: var(--font-pixel-en);
+            font-weight: 700;
+            background: rgba(255, 253, 245, 0.9);
+            border: 3px solid var(--ink);
+            box-shadow: 3px 3px 0 var(--shadow);
+            color: var(--ink);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .touch-box-btn {
+            pointer-events: auto;
+            padding: 16px 20px;
+            background: rgba(241, 196, 15, 0.94);
+            font-family: var(--font-pixel-zh);
+            font-size: 1rem;
+        }
+
+        /* ========== ② Interactive How-To-Play Simulators ========== */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .sim-card {
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: transform 0.15s ease;
+        }
+
+        .sim-card:hover { transform: translateY(-3px); }
+
+        .sim-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-family: var(--font-pixel-en);
+            font-size: 0.78rem;
+            font-weight: 700;
+        }
+
+        .key-chip {
+            font-family: var(--font-pixel-en);
+            font-size: 0.74rem;
+            background: var(--card-muted);
+            border: 2px solid var(--ink);
+            box-shadow: 2px 2px 0 var(--shadow);
+            padding: 2px 7px;
+        }
+
+        .sim-canvas {
+            width: 100%;
+            height: auto;
+            background: var(--crt-bg);
+            border: 3px solid var(--ink);
+            display: block;
+        }
+
+        .sim-card h3 {
+            margin: 0;
+            font-family: var(--font-pixel-zh);
+            font-size: 1.18rem;
+        }
+
+        .sim-card p {
+            margin: 0;
+            font-size: 0.92rem;
+            color: #334155;
+            flex: 1;
+        }
+
+        /* ========== ③ GBA Dual-Screen Pokédex Inspector ========== */
+        .pokedex-shell {
+            background: #e11d48;
+            border: 4px solid var(--ink);
+            box-shadow: 8px 8px 0px var(--shadow);
+            padding: 20px;
+        }
+
+        .pokedex-top-lights {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+            padding-bottom: 14px;
+            border-bottom: 3px solid var(--ink);
+        }
+
+        .dex-lens-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dex-big-lens {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #bae6fd, #0284c7);
+            border: 3px solid #fffdf5;
+            box-shadow: 0 0 0 3px var(--ink);
+        }
+
+        .pokedex-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .tab-btn {
+            font-family: var(--font-pixel-zh);
+            font-size: 0.9rem;
+            padding: 6px 12px;
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 3px 3px 0 var(--shadow);
+            cursor: pointer;
+            color: var(--ink);
+        }
+        .tab-btn.active { background: var(--yellow); }
+
+        .pokedex-body {
+            display: grid;
+            grid-template-columns: 1.05fr 1.15fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .dex-list {
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: inset 3px 3px 0 rgba(15, 23, 42, 0.1);
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 440px;
+            overflow-y: auto;
+        }
+
+        .dex-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            text-align: left;
+            background: var(--card-muted);
+            border: 3px solid var(--ink);
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: transform 0.08s ease, background-color 0.12s ease;
+        }
+
+        .dex-row:hover { background: #fef9c3; }
+        .dex-row.active {
+            background: var(--yellow);
+            transform: translateX(4px);
+            box-shadow: 3px 3px 0 var(--shadow);
+        }
+        .dex-row.hidden { display: none; }
+
+        .dex-row-no {
+            font-family: var(--font-pixel-en);
+            font-size: 0.78rem;
+            color: #475569;
+            min-width: 58px;
+        }
+
+        .dex-row-name {
+            font-family: var(--font-pixel-zh);
+            font-size: 1.04rem;
+            font-weight: 700;
+            flex: 1;
+            color: var(--ink);
+        }
+
+        .dex-pill {
+            font-family: var(--font-pixel-en);
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border: 2px solid var(--ink);
+            background: var(--card-bg);
+        }
+        .pill-gold { background: var(--yellow); }
+        .pill-red { background: var(--red); color: #fff; }
+        .pill-blue { background: var(--blue); color: #fff; }
+        .pill-green { background: var(--green); }
+
+        /* Right Pokédex CRT Inspector Screen */
+        .dex-inspector {
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .inspector-screen {
+            position: relative;
+            background: var(--crt-bg);
+            border: 3px solid var(--ink);
+            height: 170px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .inspector-screen::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 255, 255, 0.03) 0px,
+                rgba(255, 255, 255, 0.03) 2px,
+                transparent 2px,
+                transparent 4px
+            );
+            pointer-events: none;
+        }
+
+        #inspectorCanvas {
+            width: 140px;
+            height: 140px;
+        }
+
+        .inspector-title-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .inspector-name {
+            margin: 0;
+            font-family: var(--font-pixel-zh);
+            font-size: 1.4rem;
+        }
+
+        .inspector-desc {
+            margin: 0;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        .stat-bars {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            background: var(--card-muted);
+            border: 2px solid var(--ink);
+            padding: 12px;
+        }
+
+        .stat-row {
+            display: grid;
+            grid-template-columns: 76px 1fr 44px;
+            align-items: center;
+            gap: 10px;
+            font-family: var(--font-pixel-en);
+            font-size: 0.76rem;
+        }
+
+        .stat-track {
+            height: 12px;
+            background: #cbd5e1;
+            border: 2px solid var(--ink);
+        }
+
+        .stat-fill {
+            height: 100%;
+            background: var(--blue);
+            width: 0%;
+            transition: width 0.35s ease;
+        }
+
+        /* ========== ④ Devlog Section ========== */
+        .devlog-list {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .devlog-item {
+            display: grid;
+            grid-template-columns: 118px 1fr;
+            gap: 16px;
+            align-items: center;
+            background: var(--card-bg);
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--shadow);
+            padding: 16px 20px;
+        }
+
+        .devlog-date {
+            font-family: var(--font-pixel-en);
+            font-size: 0.95rem;
+            font-weight: 700;
+            text-align: center;
+            padding: 8px 10px;
+            border: 3px solid var(--ink);
+            background: var(--blue);
+            color: #fff;
+            box-shadow: 2px 2px 0 var(--shadow);
+        }
+        .devlog-date.is-next {
+            background: var(--yellow);
+            color: var(--ink);
+        }
+
+        /* ========== ⑤ Arcade Wish-Vote Terminal & Scoreboard (No Forms!) ========== */
+        .arcade-terminal {
+            background: var(--card-bg);
+            border: 4px solid var(--ink);
+            box-shadow: 6px 6px 0px var(--shadow);
+            padding: 26px;
+        }
+
+        .terminal-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            gap: 22px;
+        }
+
+        .wish-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .wish-btn {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            width: 100%;
+            text-align: left;
+            background: var(--card-muted);
+            border: 3px solid var(--ink);
+            box-shadow: 3px 3px 0 var(--shadow);
+            padding: 12px 14px;
+            cursor: pointer;
+            transition: transform 0.08s ease;
+        }
+
+        .wish-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 1px 1px 0 var(--shadow);
+        }
+
+        .wish-btn.voted {
+            background: #dcfce7;
+        }
+
+        .wish-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 0.96rem;
+        }
+
+        .wish-bar-track {
+            height: 10px;
+            background: #e2e8f0;
+            border: 2px solid var(--ink);
+        }
+
+        .wish-bar-fill {
+            height: 100%;
+            background: var(--green);
+            transition: width 0.3s ease;
+        }
+
+        .score-panel {
+            background: var(--crt-bg);
+            color: #fffdf5;
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0 var(--shadow);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 16px;
+        }
+
+        .score-big {
+            font-family: var(--font-pixel-en);
+            font-size: 2.4rem;
+            color: var(--yellow);
+            line-height: 1;
+        }
+
+        .rank-badge {
+            display: inline-block;
+            font-family: var(--font-pixel-zh);
+            background: var(--blue);
+            color: #fff;
+            border: 2px solid #fffdf5;
+            padding: 4px 10px;
+            font-size: 0.95rem;
+        }
+
+        .direct-feedback-box {
+            margin-top: 26px;
+            padding-top: 24px;
+            border-top: 3px dashed #cbd5e1;
+        }
+
+        .fb-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+            margin-top: 14px;
+        }
+
+        .fb-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .fb-field.full-span {
+            grid-column: 1 / -1;
+        }
+
+        .fb-field label {
+            font-family: var(--font-pixel-zh);
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .px-input, .px-textarea {
+            width: 100%;
+            font-family: var(--font-body);
+            font-size: 0.95rem;
+            padding: 10px 12px;
+            background: var(--card-muted);
+            border: 3px solid var(--ink);
+            color: var(--ink);
+            outline: none;
+        }
+
+        .px-input:focus, .px-textarea:focus {
+            background: #ffffff;
+            box-shadow: 3px 3px 0 var(--blue);
+        }
+
+        .px-textarea {
+            min-height: 76px;
+            resize: vertical;
+        }
+
+        .fb-actions-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .feedback-status {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #dcfce7;
+            border: 3px solid var(--ink);
+            box-shadow: 3px 3px 0 var(--shadow);
+            font-family: var(--font-pixel-zh);
+            font-size: 0.96rem;
+            color: var(--ink);
+        }
+
+        .feedback-status.show {
+            display: block;
+        }
+
+        .feedback-status.is-error {
+            background: #fee2e2;
+        }
+
+        footer {
+            padding: 28px 0 42px;
+            text-align: center;
+            color: #cbd5e1;
+            font-family: var(--font-pixel-en);
+            font-size: 0.82rem;
+        }
+        footer a { color: var(--yellow); }
+
+        @media (max-width: 900px) {
+            .hero-grid,
+            .controls-grid,
+            .pokedex-body,
+            .terminal-grid,
+            .fb-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            .devlog-item {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+            .devlog-date { width: fit-content; }
+            .hero-card, .arcade-terminal, .pokedex-shell { padding: 16px; }
+        }
+    </style>
 </head>
 <body>
-  <header class="hero">
-    <h1 class="title">藍色東西</h1>
-    <p class="subtitle">THE BLUE THING</p>
-    <a href="https://josh-josh-josh-sys.github.io/my-game/" target="_blank" class="play-btn">▶ 立即遊玩</a>
-  </header>
-
-  <main>
-    <section class="section">
-      <h2>遊戲簡介：</h2>
-      <p class="intro-text">一款靠反應力及手速決勝的 2D 像素遊戲，在獲得金幣賺取分數的同時，敵人也在持續增加，很好玩。</p>
-    </section>
-
-    <section class="section">
-      <h2>玩法：</h2>
-      <ol class="rules-list">
-        <li>按下方向後會直線滑行直到碰到障礙物。</li>
-        <li>移動時可在前方 3 格放置木箱急煞或擋住敵人，一段時間後爆炸並對敵人造成傷害。</li>
-        <li>拾取金幣得分，隨著金幣變多遊戲難度將提升。</li>
-      </ol>
-    </section>
-
-    <section class="section">
-      <h2>操控：</h2>
-      <div class="table-wrap">
-        <table class="control-table">
-          <thead>
-            <tr>
-              <th>設備</th>
-              <th>電腦（鍵盤／滑鼠）</th>
-              <th>手機／平板（觸控）</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td class="label-cell">移動</td>
-              <td>W A S D 或 上下左右</td>
-              <td>手指朝上下左右滑動</td>
-            </tr>
-            <tr>
-              <td class="label-cell">放箱子</td>
-              <td>Space 空白鍵 或 點擊滑鼠左鍵</td>
-              <td>角色移動中輕點螢幕</td>
-            </tr>
-            <tr>
-              <td class="label-cell">重新開始</td>
-              <td>結束畫面按任意鍵或點擊滑鼠</td>
-              <td>結束畫面輕點螢幕</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section">
-      <h2>遊戲內容介紹：</h2>
-      <div class="items-grid">
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/blue.png" alt="小藍">
-          </div>
-          <div class="item-desc">
-            <strong>小藍：</strong>我們可愛的主角，看似無害但會在身上帶數不盡的爆裂物，是個危險人物。
-          </div>
+    <!-- Top Pixel HUD Navbar -->
+    <nav class="hud-nav" aria-label="主導覽列">
+        <div class="hud-nav-inner">
+            <a href="#hero" class="hud-brand">
+                <span class="hud-brand-dot" aria-hidden="true"></span>
+                <span>藍色東西</span>
+            </a>
+            <div class="hud-links">
+                <a href="#controls">機制演示</a>
+                <a href="#pokedex">圖鑑儀</a>
+                <a href="#devlog">開發日誌</a>
+                <a href="#wishboard">許願機</a>
+                <button type="button" class="px-btn px-btn-blue px-btn-sm" id="navPlayBtn">▶ 試玩</button>
+            </div>
         </div>
-
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/coin.png" alt="金幣">
-          </div>
-          <div class="item-desc">
-            <strong>金幣：</strong>POINT +1，隨機生成一隻敵人。蒐集的金幣越多敵人會越強喔！
-          </div>
+        <div class="scroll-exp-track" aria-hidden="true">
+            <div class="scroll-exp-fill" id="scrollExpFill"></div>
         </div>
+    </nav>
 
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/box.png" alt="木箱">
-          </div>
-          <div class="item-desc">
-            <strong>木箱：</strong>移動時能放置於前方 3 格作為立足點；一段時間後會伴隨著爆炸消失，並對敵人造成傷害。
-          </div>
+    <main>
+        <!-- ① Hero 首屏區 + 即時像素動態展示 -->
+        <section id="hero" class="hero-section">
+            <div class="container">
+                <div class="hero-card">
+                    <div class="hero-top-bar">
+                        <span class="hero-badge">BETA v12.27 • UPGRADED SHOWCASE</span>
+                        <span class="hero-status">
+                            <span class="status-dot" aria-hidden="true"></span>
+                            ARCADE ENGINE READY
+                        </span>
+                    </div>
+
+                    <div class="hero-grid">
+                        <div>
+                            <h1 class="hero-title">藍色東西</h1>
+                            <p class="hero-slogan" id="typewriterSlogan">「衝刺、急停、閃避光束！在像素迷宮中活下去的高速生存動作遊戲。」</p>
+                            <div class="hero-actions">
+                                <button type="button" class="px-btn px-btn-blue" id="heroPlayBtn">▶ 立即試玩</button>
+                                <a href="#pokedex" class="px-btn px-btn-yellow">開啟圖鑑儀</a>
+                            </div>
+                        </div>
+
+                        <div class="diorama-frame">
+                            <div class="diorama-bar">
+                                <span>LIVE DEMO // AUTO-PLAY</span>
+                                <span>DASH + BOX GUARD</span>
+                            </div>
+                            <canvas id="heroDiorama" width="360" height="210" aria-label="藍色東西自動戰鬥像素演示"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Embedded Game Canvas Stage -->
+                    <div class="game-bezel" id="play">
+                        <div class="game-bezel-header">
+                            <span class="bezel-leds">
+                                <span class="led led-red"></span>
+                                <span class="led led-yellow"></span>
+                                <span class="led led-green"></span>
+                                <span style="margin-left: 6px;">GAME STAGE // CANVAS 2D</span>
+                            </span>
+                            <span>WASD 移動 • SPACE 放箱急停 • ESC 返回</span>
+                        </div>
+
+                        <div id="game-stage">
+                            <canvas id="gameCanvas" width="800" height="450"></canvas>
+
+                            <div class="stage-idle-overlay">
+                                <div class="idle-prompt-box">
+                                    <p>目前為頁面瀏覽模式，方向鍵與空白鍵不會鎖死滾動。點擊下方按鈕立即進入全螢幕試玩！</p>
+                                    <button type="button" class="px-btn px-btn-blue" id="stagePlayBtn">▶ 進入全螢幕試玩</button>
+                                </div>
+                            </div>
+
+                            <div class="stage-playing-hud">
+                                <button type="button" class="px-btn px-btn-yellow px-btn-sm" id="restartGameBtn">↻ 重新開始</button>
+                                <button type="button" class="px-btn px-btn-red px-btn-sm" id="exitPlayBtn">✕ 返回展示頁 (ESC)</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ② 互動式核心機制演示 -->
+        <section id="controls" class="reveal">
+            <div class="container">
+                <div class="section-header">
+                    <div class="section-title-wrap">
+                        <span class="section-tag">LIVE SIMULATOR</span>
+                        <h2 class="section-title">遊戲怎麼玩？</h2>
+                    </div>
+                </div>
+
+                <div class="controls-grid">
+                    <article class="sim-card">
+                        <div class="sim-header">
+                            <span>01 / 高速衝刺</span>
+                            <span><span class="key-chip">WASD</span> <span class="key-chip">↑↓←→</span></span>
+                        </div>
+                        <canvas class="sim-canvas" id="simDash" width="280" height="140"></canvas>
+                        <h3>撞牆才會停下的滑行</h3>
+                        <p>一旦按下方向鍵就會一口氣衝刺到撞牆為止，考驗路線預判與轉折時機。</p>
+                    </article>
+
+                    <article class="sim-card">
+                        <div class="sim-header">
+                            <span>02 / 戰術急停</span>
+                            <span><span class="key-chip">SPACE</span> <span class="key-chip">CLICK</span></span>
+                        </div>
+                        <canvas class="sim-canvas" id="simBox" width="280" height="140"></canvas>
+                        <h3>前方 3 格放木箱</h3>
+                        <p>衝刺途中在前方 3 格放置木箱強制煞車，同時直接擋下敵人的十字光束！</p>
+                        <button type="button" class="px-btn px-btn-yellow px-btn-sm" id="triggerSimBox">模擬放箱擋光束</button>
+                    </article>
+
+                    <article class="sim-card">
+                        <div class="sim-header">
+                            <span>03 / 閃避與生存</span>
+                            <span><span class="key-chip">DODGE</span> <span class="key-chip">LOOT</span></span>
+                        </div>
+                        <canvas class="sim-canvas" id="simLoot" width="280" height="140"></canvas>
+                        <h3>預警閃避與資源回收</h3>
+                        <p>觀察紅／藍／綠光束預警條紋，靈活走位閃避攻擊並搶奪金幣與回血蘋果。</p>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ③ GBA 雙螢幕風格 PokéSurvivor 圖鑑儀 -->
+        <section id="pokedex" class="reveal">
+            <div class="container">
+                <div class="section-header">
+                    <div class="section-title-wrap">
+                        <span class="section-tag">POKÉDEX OS</span>
+                        <h2 class="section-title">動態遊戲圖鑑儀</h2>
+                    </div>
+                </div>
+
+                <div class="pokedex-shell">
+                    <div class="pokedex-top-lights">
+                        <div class="dex-lens-group">
+                            <span class="dex-big-lens" aria-hidden="true"></span>
+                            <span class="led led-red"></span>
+                            <span class="led led-yellow"></span>
+                            <span class="led led-green"></span>
+                            <span style="font-family: var(--font-pixel-en); color: #fffdf5; font-size: 0.85rem; margin-left: 6px;">DEX-v12.27</span>
+                        </div>
+                        <div class="pokedex-tabs" role="tablist" aria-label="圖鑑分類">
+                            <button type="button" class="tab-btn active" data-filter="all">全部 (7)</button>
+                            <button type="button" class="tab-btn" data-filter="loot">掉落物 (3)</button>
+                            <button type="button" class="tab-btn" data-filter="enemy">敵人 (3)</button>
+                            <button type="button" class="tab-btn" data-filter="object">機關 (1)</button>
+                        </div>
+                    </div>
+
+                    <div class="pokedex-body">
+                        <!-- 左側清單 -->
+                        <div class="dex-list" id="dexList">
+                            <button type="button" class="dex-row active" data-id="coin" data-cat="loot">
+                                <span class="dex-row-no">No.001</span>
+                                <span class="dex-row-name">金幣</span>
+                                <span class="dex-pill pill-gold">+1 PT</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="apple" data-cat="loot">
+                                <span class="dex-row-no">No.002</span>
+                                <span class="dex-row-name">蘋果</span>
+                                <span class="dex-pill pill-red">+30 HP</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="goldApple" data-cat="loot">
+                                <span class="dex-row-no">No.003</span>
+                                <span class="dex-row-name">金蘋果</span>
+                                <span class="dex-pill pill-gold">+50 HP</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="enemyRed" data-cat="enemy">
+                                <span class="dex-row-no">No.004</span>
+                                <span class="dex-row-name">紅色光束怪</span>
+                                <span class="dex-pill pill-red">DMG 5</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="enemyBlue" data-cat="enemy">
+                                <span class="dex-row-no">No.005</span>
+                                <span class="dex-row-name">藍色光束怪</span>
+                                <span class="dex-pill pill-blue">DMG 5</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="enemyGreen" data-cat="enemy">
+                                <span class="dex-row-no">No.006</span>
+                                <span class="dex-row-name">綠色光束怪</span>
+                                <span class="dex-pill pill-green">Coming Soon</span>
+                            </button>
+                            <button type="button" class="dex-row" data-id="box" data-cat="object">
+                                <span class="dex-row-no">No.007</span>
+                                <span class="dex-row-name">臨時木箱</span>
+                                <span class="dex-pill">TACTICAL</span>
+                            </button>
+                        </div>
+
+                        <!-- 右側 CRT 檢視器 -->
+                        <div class="dex-inspector">
+                            <div class="inspector-screen">
+                                <canvas id="inspectorCanvas" width="140" height="140"></canvas>
+                            </div>
+
+                            <div class="inspector-title-row">
+                                <h3 class="inspector-name" id="inspName">金幣</h3>
+                                <span class="dex-pill pill-gold" id="inspBadge">No.001 • LOOT</span>
+                            </div>
+
+                            <p class="inspector-desc" id="inspDesc">獲得分數 +1。迷宮中定期生成的閃亮金幣，是累積高分的關鍵資源。</p>
+
+                            <div class="stat-bars" id="inspStats"></div>
+
+                            <button type="button" class="px-btn px-btn-blue px-btn-sm" id="inspActionBtn">▶ 觸發動畫預覽</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ④ 開發日誌 -->
+        <section id="devlog" class="reveal">
+            <div class="container">
+                <div class="section-header">
+                    <div class="section-title-wrap">
+                        <span class="section-tag">ADVENTURE LOG</span>
+                        <h2 class="section-title">開發日誌</h2>
+                    </div>
+                </div>
+
+                <div class="devlog-list">
+                    <article class="devlog-item">
+                        <span class="devlog-date">12/27</span>
+                        <div>
+                            <strong>正式定名提案</strong>
+                            <p style="margin: 4px 0 0; color: #334155;">葉長熙正式提案遊戲名稱為「藍色東西」，同步規劃新版網頁與圖鑑系統。</p>
+                        </div>
+                    </article>
+
+                    <article class="devlog-item">
+                        <span class="devlog-date">12/12</span>
+                        <div>
+                            <strong>測試版上線</strong>
+                            <p style="margin: 4px 0 0; color: #334155;">完成滑行急停、箱子阻擋、敵人十字光束預警與金幣／蘋果掉落物系統。</p>
+                        </div>
+                    </article>
+
+                    <article class="devlog-item">
+                        <span class="devlog-date is-next">NEXT</span>
+                        <div>
+                            <strong>預計更新路線</strong>
+                            <p style="margin: 4px 0 0; color: #334155;">手機觸控滑動優化、綠色光束怪實裝、背景音樂與音效系統、線上排行榜。</p>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- ⑤ 街機許願投票機 & 本地試玩戰績板 (無需表單) -->
+        <section id="wishboard" class="reveal">
+            <div class="container">
+                <div class="section-header">
+                    <div class="section-title-wrap">
+                        <span class="section-tag">ARCADE TERMINAL</span>
+                        <h2 class="section-title">許願投票機 &amp; 本地戰績</h2>
+                    </div>
+                </div>
+
+                <div class="arcade-terminal">
+                    <div class="terminal-grid">
+                        <div>
+                            <h3 style="margin: 0 0 8px; font-family: var(--font-pixel-zh); font-size: 1.25rem;">下個版本最想看到什麼？（點擊投票）</h3>
+                            <p style="margin: 0 0 14px; font-size: 0.9rem; color: #475569;">免填表單，直接點擊下方項目即可投票（紀錄保存於本機瀏覽器）。</p>
+                            <div class="wish-list" id="wishList"></div>
+                        </div>
+
+                        <div class="score-panel">
+                            <div>
+                                <div style="font-family: var(--font-pixel-en); font-size: 0.78rem; color: #94a3b8; margin-bottom: 6px;">LOCAL HIGH SCORE</div>
+                                <div class="score-big" id="localBestScore">000</div>
+                                <div style="margin-top: 10px;">
+                                    <span class="rank-badge" id="localRankBadge">稱號：迷宮見習生</span>
+                                </div>
+                            </div>
+                            <p style="margin: 0; font-size: 0.88rem; color: #cbd5e1;">
+                                在本頁啟動試玩後，系統會自動偵測並保存你的最高得分！試著用木箱擋下光束撐過更多波吧。
+                            </p>
+                            <button type="button" class="px-btn px-btn-yellow px-btn-sm" id="terminalPlayBtn">▶ 馬上挑戰最高分</button>
+                        </div>
+                    </div>
+
+                    <!-- 隱形直連 Google 表單的像素回報區 -->
+                    <div class="direct-feedback-box">
+                        <h3 style="margin: 0 0 6px; font-family: var(--font-pixel-zh); font-size: 1.25rem;">試玩問題回報 &amp; 建議</h3>
+                        <p style="margin: 0; font-size: 0.9rem; color: #475569;">填寫後按下送出，資料會直接傳送到我們的 Google 表單（可多次填寫，自動帶入版本日期與許願票選）。</p>
+
+                        <form id="directFeedbackForm">
+                            <div class="fb-form-grid">
+                                <div class="fb-field">
+                                    <label for="fbWho">Who are you?（你的名字／暱稱 *）</label>
+                                    <input type="text" id="fbWho" class="px-input" placeholder="例如：葉長熙 / 路過的勇者" required>
+                                </div>
+                                <div class="fb-field">
+                                    <label for="fbVersionDate">遊戲版本日期（已自動帶入）</label>
+                                    <input type="date" id="fbVersionDate" class="px-input" value="2026-12-27" required>
+                                </div>
+                                <div class="fb-field">
+                                    <label for="fbBug">程式問題（Bug、操作、速度之類）</label>
+                                    <textarea id="fbBug" class="px-textarea" placeholder="例如：衝刺手感、放箱子判定、速度會不會太快..."></textarea>
+                                </div>
+                                <div class="fb-field">
+                                    <label for="fbVisual">畫面問題（破圖、角色動畫之類）</label>
+                                    <textarea id="fbVisual" class="px-textarea" placeholder="例如：光束預警清不清楚、動畫有沒有閃爍..."></textarea>
+                                </div>
+                                <div class="fb-field full-span">
+                                    <label for="fbSuggest">建議（正面負面都可以，不要留情！）</label>
+                                    <textarea id="fbSuggest" class="px-textarea" placeholder="想說什麼都可以寫在這裡！"></textarea>
+                                </div>
+                            </div>
+
+                            <div class="fb-actions-row">
+                                <button type="submit" class="px-btn px-btn-green" id="fbSubmitBtn">直接送出回饋</button>
+                                <a href="https://forms.gle/WXYEEuN86m62DH1f7" target="_blank" rel="noopener noreferrer" style="font-size: 0.9rem; color: #334155; font-weight: 700;">或開啟原版 Google 表單</a>
+                            </div>
+                        </form>
+                        <div class="feedback-status" id="fbStatusBanner" role="status" aria-live="polite"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>BLUE THING // 藍色東西 BETA v12.27 • <a href="https://josh-josh-josh-sys.github.io/my-game/" target="_blank" rel="noopener noreferrer">GitHub Pages</a></p>
         </div>
+    </footer>
 
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/red-apple.png" alt="紅蘋果">
-          </div>
-          <div class="item-desc">
-            <strong>紅蘋果：</strong>回復生命值，維持生存的重要補給。
-          </div>
-        </div>
+    <script src="game.js"></script>
+    <script>
+        (function () {
+            function safeGet(key, fallback) {
+                try { return localStorage.getItem(key) ?? fallback; } catch (e) { return fallback; }
+            }
+            function safeSet(key, val) {
+                try { localStorage.setItem(key, val); } catch (e) {}
+            }
 
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/orange.png" alt="小橘（敵人）">
-          </div>
-          <div class="item-desc">
-            <strong>小橘（敵人）：</strong>明明是設計來當 boss 的，但小怪程式還沒寫好，只好自己充當小怪。會發射藍藍的十字光束。
-          </div>
-        </div>
+            /* ===== 1. Scroll Progress Bar & Reveal ===== */
+            const expFill = document.getElementById('scrollExpFill');
+            window.addEventListener('scroll', function () {
+                const max = document.documentElement.scrollHeight - window.innerHeight;
+                const pct = max > 0 ? Math.min(100, (window.scrollY / max) * 100) : 0;
+                expFill.style.width = pct + '%';
+            }, { passive: true });
 
-        <div class="item-card">
-          <div class="item-icon">
-            <img src="images/gold-apple.png" alt="金蘋果">
-          </div>
-          <div class="item-desc">
-            <strong>金蘋果：</strong>稀有的掉落物，可以回復更多生命值。
-          </div>
-        </div>
-      </div>
-    </section>
-  </main>
+            const observer = new IntersectionObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('visible');
+                    }
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(function (el) { observer.observe(el); });
 
-  <footer>
-    <p>© 藍色東西 THE BLUE THING ｜ 使用 HTML5 Canvas 與原生 JavaScript 製作</p>
-  </footer>
+            /* ===== 2. Play Mode & Local High Score Sync ===== */
+            const gameStage = document.getElementById('game-stage');
+            const bestScoreEl = document.getElementById('localBestScore');
+            const rankBadgeEl = document.getElementById('localRankBadge');
+
+            function updateBestScoreUI(score) {
+                const saved = Math.max(Number(safeGet('blueThingBest', '0') || 0), score || 0);
+                safeSet('blueThingBest', String(saved));
+                bestScoreEl.textContent = String(saved).padStart(3, '0');
+                let rank = '迷宮見習生';
+                if (saved >= 20) rank = '藍色傳說';
+                else if (saved >= 10) rank = '戰術急停大師';
+                else if (saved >= 3) rank = '光束閃避者';
+                rankBadgeEl.textContent = '稱號：' + rank;
+            }
+            updateBestScoreUI(0);
+
+            setInterval(function () {
+                if (window.isGamePlaying && typeof player !== 'undefined') {
+                    updateBestScoreUI(player.point || 0);
+                }
+            }, 500);
+
+            function enterPlayMode() {
+                gameStage.classList.add('is-playing');
+                document.body.classList.add('playing-lock');
+                window.isGamePlaying = true;
+                if (typeof window.resizeGameCanvas === 'function') window.resizeGameCanvas();
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            }
+
+            function exitPlayMode() {
+                window.isGamePlaying = false;
+                gameStage.classList.remove('is-playing');
+                document.body.classList.remove('playing-lock');
+                if (typeof window.resizeGameCanvas === 'function') window.resizeGameCanvas();
+            }
+
+            ['heroPlayBtn', 'navPlayBtn', 'stagePlayBtn', 'terminalPlayBtn'].forEach(function (id) {
+                document.getElementById(id).addEventListener('click', enterPlayMode);
+            });
+            document.getElementById('exitPlayBtn').addEventListener('click', exitPlayMode);
+            document.getElementById('restartGameBtn').addEventListener('click', function () {
+                if (typeof window.resetGameState === 'function') window.resetGameState();
+                if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+            });
+            window.addEventListener('keydown', function (e) {
+                if (e.code === 'Escape' && window.isGamePlaying) exitPlayMode();
+            });
+
+            /* ===== 3. Hero Live Diorama + 3 Mini Simulators (Real Sprites + Fallback) ===== */
+            let tick = 0;
+            const dCanvas = document.getElementById('heroDiorama');
+            const dCtx = dCanvas.getContext('2d');
+
+            const simDashCtx = document.getElementById('simDash').getContext('2d');
+            const simBoxCtx = document.getElementById('simBox').getContext('2d');
+            const simLootCtx = document.getElementById('simLoot').getContext('2d');
+
+            const miniSprites = {
+                player: new Image(),
+                enemy: new Image(),
+                box: new Image(),
+                loot: new Image(),
+                wall: new Image()
+            };
+            miniSprites.player.src = './Image/player.png';
+            miniSprites.enemy.src = './Image/enemy.png';
+            miniSprites.box.src = './Image/box.png';
+            miniSprites.loot.src = './Image/loot.png';
+            miniSprites.wall.src = './Image/wall.png';
+
+            function ready(img) {
+                return img && img.complete && img.naturalWidth > 0;
+            }
+
+            let manualBoxBurst = 0;
+            document.getElementById('triggerSimBox').addEventListener('click', function () {
+                manualBoxBurst = 1;
+            });
+
+            function drawPixelGrid(c, w, h, tile) {
+                c.imageSmoothingEnabled = false;
+                c.fillStyle = '#13222e';
+                c.fillRect(0, 0, w, h);
+                c.strokeStyle = 'rgba(255,255,255,0.06)';
+                c.lineWidth = 1;
+                for (let x = 0; x <= w; x += tile) {
+                    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke();
+                }
+                for (let y = 0; y <= h; y += tile) {
+                    c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+                }
+            }
+
+            function drawBlueThing(c, x, y, s, dirCol) {
+                if (ready(miniSprites.player)) {
+                    const row = Math.floor((tick % 40) / 20);
+                    c.drawImage(miniSprites.player, (dirCol || 0) * 16, row * 16, 16, 16, x, y, s, s);
+                    return;
+                }
+                c.fillStyle = '#3498db';
+                c.fillRect(x, y, s, s);
+                c.fillStyle = '#bae6fd';
+                c.fillRect(x + 3, y + 3, s - 6, 4);
+                c.fillStyle = '#ffffff';
+                c.fillRect(x + s * 0.22, y + s * 0.35, 4, 5);
+                c.fillRect(x + s * 0.62, y + s * 0.35, 4, 5);
+            }
+
+            function drawEnemySprite(c, x, y, s) {
+                if (ready(miniSprites.enemy)) {
+                    const row = Math.floor((tick % 40) / 20);
+                    c.drawImage(miniSprites.enemy, 2 * 16, row * 16, 16, 16, x, y, s, s);
+                    return;
+                }
+                c.fillStyle = '#e74c3c';
+                c.fillRect(x, y, s, s);
+            }
+
+            function drawBoxSprite(c, x, y, s) {
+                if (ready(miniSprites.box)) {
+                    c.drawImage(miniSprites.box, 0, 0, 36, 36, x, y, s, s);
+                    return;
+                }
+                c.fillStyle = '#b47b44';
+                c.fillRect(x, y, s, s);
+                c.strokeStyle = '#78350f';
+                c.lineWidth = 2;
+                c.strokeRect(x, y, s, s);
+            }
+
+            function drawCoinSprite(c, x, y, s) {
+                if (ready(miniSprites.loot)) {
+                    const f = Math.floor((tick % 25) / 5);
+                    c.drawImage(miniSprites.loot, f * 16, 0, 16, 16, x, y, s, s);
+                    return;
+                }
+                c.fillStyle = '#f1c40f';
+                c.fillRect(x, y, s, s);
+            }
+
+            function drawMiniAnimations() {
+                tick++;
+
+                // Hero Diorama (360 x 210)
+                drawPixelGrid(dCtx, 360, 210, 30);
+                if (ready(miniSprites.wall)) {
+                    for (let x = 0; x < 360; x += 24) {
+                        dCtx.drawImage(miniSprites.wall, x, 0, 24, 24);
+                        dCtx.drawImage(miniSprites.wall, x, 186, 24, 24);
+                    }
+                } else {
+                    dCtx.fillStyle = '#334155';
+                    dCtx.fillRect(0, 0, 360, 24);
+                    dCtx.fillRect(0, 186, 360, 24);
+                }
+
+                drawEnemySprite(dCtx, 280, 88, 32);
+
+                const phase = tick % 180;
+                const boxActive = phase >= 45 && phase < 145;
+                const playerX = phase < 45 ? 36 + (phase / 45) * 110 : (phase < 145 ? 146 : 146 - ((phase - 145) / 35) * 110);
+
+                if (phase >= 55 && phase < 100) {
+                    dCtx.fillStyle = 'rgba(231, 76, 60, 0.28)';
+                    dCtx.fillRect(boxActive ? 214 : 30, 92, boxActive ? 66 : 250, 24);
+                } else if (phase >= 100 && phase < 130) {
+                    dCtx.fillStyle = '#ef4444';
+                    dCtx.fillRect(boxActive ? 214 : 30, 96, boxActive ? 66 : 250, 16);
+                    dCtx.fillStyle = '#fecaca';
+                    dCtx.fillRect(boxActive ? 214 : 30, 101, boxActive ? 66 : 250, 6);
+                }
+
+                if (boxActive) drawBoxSprite(dCtx, 184, 88, 30);
+
+                const coinY = 44 + Math.sin(tick * 0.1) * 4;
+                drawCoinSprite(dCtx, 108, coinY, 24);
+                drawBlueThing(dCtx, playerX, 88, 32, phase < 45 ? 0 : 2);
+
+                // Sim 1: Dash
+                drawPixelGrid(simDashCtx, 280, 140, 28);
+                simDashCtx.fillStyle = '#475569';
+                simDashCtx.fillRect(0, 0, 16, 140);
+                simDashCtx.fillRect(264, 0, 16, 140);
+                const dp = (tick % 100) / 100;
+                const dx = dp < 0.5 ? 20 + (dp * 2) * 214 : 234 - ((dp - 0.5) * 2) * 214;
+                simDashCtx.fillStyle = 'rgba(52, 152, 219, 0.35)';
+                simDashCtx.fillRect(dx - (dp < 0.5 ? 18 : -18), 58, 24, 24);
+                drawBlueThing(simDashCtx, dx, 56, 28, dp < 0.5 ? 0 : 2);
+
+                // Sim 2: Box Guard
+                drawPixelGrid(simBoxCtx, 280, 140, 28);
+                drawEnemySprite(simBoxCtx, 230, 56, 28);
+                if (manualBoxBurst > 0) {
+                    manualBoxBurst++;
+                    if (manualBoxBurst > 90) manualBoxBurst = 0;
+                }
+                const bp = manualBoxBurst > 0 ? manualBoxBurst : (tick % 120);
+                const hasBox = bp >= 25 && bp < 105;
+                if (hasBox) drawBoxSprite(simBoxCtx, 138, 56, 26);
+                if (bp >= 45 && bp < 85) {
+                    simBoxCtx.fillStyle = '#ef4444';
+                    simBoxCtx.fillRect(hasBox ? 164 : 20, 64, hasBox ? 66 : 210, 12);
+                }
+                drawBlueThing(simBoxCtx, 42, 56, 28, 0);
+
+                // Sim 3: Loot & Dodge
+                drawPixelGrid(simLootCtx, 280, 140, 28);
+                const lp = tick % 120;
+                if (lp < 60) {
+                    simLootCtx.fillStyle = 'rgba(52, 152, 219, 0.25)';
+                    simLootCtx.fillRect(0, 56, 280, 28);
+                } else if (lp < 90) {
+                    simLootCtx.fillStyle = '#3498db';
+                    simLootCtx.fillRect(0, 62, 280, 16);
+                }
+                const dodgeY = lp > 40 && lp < 100 ? 22 : 56;
+                drawBlueThing(simLootCtx, 60, dodgeY, 28, 0);
+                drawCoinSprite(simLootCtx, 190, 22 + Math.sin(tick * 0.12) * 3, 24);
+                simLootCtx.fillStyle = '#2ecc71';
+                simLootCtx.font = 'bold 12px Silkscreen, monospace';
+                simLootCtx.fillText('+30 HP', 180, 118);
+
+                requestAnimationFrame(drawMiniAnimations);
+            }
+            requestAnimationFrame(drawMiniAnimations);
+
+            /* ===== 4. GBA Pokédex Inspector ===== */
+            const dexData = {
+                coin: {
+                    name: '金幣',
+                    badge: 'No.001 • LOOT',
+                    desc: '獲得分數 +1。迷宮中會定期生成閃亮金幣，收集越多稱號越高！',
+                    stats: [
+                        { label: 'SCORE', pct: 40, val: '+1', color: '#f1c40f' },
+                        { label: 'SPAWN', pct: 80, val: '80%', color: '#2ecc71' }
+                    ]
+                },
+                apple: {
+                    name: '蘋果',
+                    badge: 'No.002 • HEAL',
+                    desc: '回復生命 +30 HP。被光束擦傷時，趕快衝刺過去吃掉回血！',
+                    stats: [
+                        { label: 'HEAL', pct: 60, val: '+30', color: '#e74c3c' },
+                        { label: 'SPAWN', pct: 35, val: '15%', color: '#2ecc71' }
+                    ]
+                },
+                goldApple: {
+                    name: '金蘋果',
+                    badge: 'No.003 • RARE',
+                    desc: '回復生命 +50 HP。稀有的黃金果實，關鍵時刻能救你一命！',
+                    stats: [
+                        { label: 'HEAL', pct: 100, val: '+50', color: '#f1c40f' },
+                        { label: 'SPAWN', pct: 15, val: '5%', color: '#2ecc71' }
+                    ]
+                },
+                enemyRed: {
+                    name: '紅色光束怪',
+                    badge: 'No.004 • ENEMY',
+                    desc: '移動冷卻短，攻擊節奏快，會發射紅色預警十字光束（傷害 5）。',
+                    stats: [
+                        { label: 'SPEED', pct: 85, val: 'FAST', color: '#e74c3c' },
+                        { label: 'DAMAGE', pct: 50, val: '5 HP', color: '#f1c40f' }
+                    ]
+                },
+                enemyBlue: {
+                    name: '藍色光束怪',
+                    badge: 'No.005 • ENEMY',
+                    desc: '移動冷卻中等，穩定追蹤玩家並發射藍色預警十字光束（傷害 5）。',
+                    stats: [
+                        { label: 'SPEED', pct: 55, val: 'MID', color: '#3498db' },
+                        { label: 'DAMAGE', pct: 50, val: '5 HP', color: '#f1c40f' }
+                    ]
+                },
+                enemyGreen: {
+                    name: '綠色光束怪',
+                    badge: 'No.006 • COMING SOON',
+                    desc: '高威脅突襲型（預留圖鑑欄位，未來版本將加入高爆發攻擊！）。',
+                    stats: [
+                        { label: 'THREAT', pct: 95, val: 'HIGH', color: '#2ecc71' },
+                        { label: 'STATUS', pct: 25, val: 'SOON', color: '#94a3b8' }
+                    ]
+                },
+                box: {
+                    name: '臨時木箱',
+                    badge: 'No.007 • TACTICAL',
+                    desc: '衝刺途中按空白鍵或點擊即可在前方 3 格放置，強制急停並擋下光束！放置一段時間後會自動碎裂並爆炸攻擊周圍敵人。',
+                    stats: [
+                        { label: 'GUARD', pct: 100, val: 'BLOCK', color: '#b47b44' },
+                        { label: 'BOOM', pct: 85, val: '100 DMG', color: '#e74c3c' }
+                    ]
+                }
+            };
+
+            let currentDexId = 'coin';
+            let inspActionTimer = 0;
+            const inspCanvas = document.getElementById('inspectorCanvas');
+            const inspCtx = inspCanvas.getContext('2d');
+
+            function selectDexEntry(id) {
+                currentDexId = id;
+                const d = dexData[id];
+                document.getElementById('inspName').textContent = d.name;
+                document.getElementById('inspBadge').textContent = d.badge;
+                document.getElementById('inspDesc').textContent = d.desc;
+
+                const statsEl = document.getElementById('inspStats');
+                statsEl.innerHTML = d.stats.map(function (s) {
+                    return '<div class="stat-row"><span>' + s.label + '</span><div class="stat-track"><div class="stat-fill" style="width:' + s.pct + '%; background:' + s.color + '"></div></div><span>' + s.val + '</span></div>';
+                }).join('');
+
+                document.querySelectorAll('.dex-row').forEach(function (r) {
+                    r.classList.toggle('active', r.dataset.id === id);
+                });
+            }
+            selectDexEntry('coin');
+
+            document.querySelectorAll('.dex-row').forEach(function (row) {
+                row.addEventListener('click', function () {
+                    selectDexEntry(row.dataset.id);
+                });
+            });
+
+            document.getElementById('inspActionBtn').addEventListener('click', function () {
+                inspActionTimer = 45;
+            });
+
+            document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+                    btn.classList.add('active');
+                    const filter = btn.dataset.filter;
+                    document.querySelectorAll('.dex-row').forEach(function (r) {
+                        r.classList.toggle('hidden', filter !== 'all' && r.dataset.cat !== filter);
+                    });
+                });
+            });
+
+            const dexSprites = {
+                loot: new Image(),
+                enemy: new Image(),
+                box: new Image(),
+                player: new Image()
+            };
+            dexSprites.loot.src = './Image/loot.png';
+            dexSprites.enemy.src = './Image/enemy.png';
+            dexSprites.box.src = './Image/box.png';
+            dexSprites.player.src = './Image/player.png';
+
+            function renderInspectorLoop() {
+                inspCtx.clearRect(0, 0, 140, 140);
+                inspCtx.imageSmoothingEnabled = false;
+                const bob = Math.sin(tick * 0.1) * 5;
+                if (inspActionTimer > 0) inspActionTimer--;
+
+                const pulse = inspActionTimer > 0 ? 1.15 : 1;
+                inspCtx.save();
+                inspCtx.translate(70, 70 + bob);
+                inspCtx.scale(pulse, pulse);
+
+                if (currentDexId === 'coin') {
+                    if (dexSprites.loot.complete && dexSprites.loot.naturalWidth > 0) {
+                        const frame = Math.floor((tick % 25) / 5);
+                        inspCtx.drawImage(dexSprites.loot, frame * 16, 0, 16, 16, -32, -32, 64, 64);
+                    } else {
+                        inspCtx.fillStyle = '#f1c40f';
+                        inspCtx.fillRect(-20, -24, 40, 48);
+                        inspCtx.fillStyle = '#fef08a';
+                        inspCtx.fillRect(-10, -16, 20, 32);
+                    }
+                } else if (currentDexId === 'apple' || currentDexId === 'goldApple') {
+                    if (dexSprites.loot.complete && dexSprites.loot.naturalWidth > 0) {
+                        const baseCol = currentDexId === 'goldApple' ? 2 : 0;
+                        const frame = baseCol + Math.floor((tick % 40) / 20);
+                        inspCtx.drawImage(dexSprites.loot, frame * 16, 16, 16, 16, -32, -32, 64, 64);
+                    } else {
+                        inspCtx.fillStyle = currentDexId === 'goldApple' ? '#f1c40f' : '#e74c3c';
+                        inspCtx.fillRect(-24, -18, 48, 42);
+                        inspCtx.fillStyle = '#2ecc71';
+                        inspCtx.fillRect(4, -30, 14, 10);
+                        inspCtx.fillStyle = '#78350f';
+                        inspCtx.fillRect(-3, -30, 6, 12);
+                    }
+                } else if (currentDexId.startsWith('enemy')) {
+                    const col = currentDexId === 'enemyRed' ? '#db3442' : (currentDexId === 'enemyBlue' ? '#3498db' : '#2ecc71');
+                    if (inspActionTimer > 0) {
+                        inspCtx.fillStyle = col;
+                        inspCtx.globalAlpha = 0.55;
+                        inspCtx.fillRect(-70, -10, 140, 20);
+                        inspCtx.fillRect(-10, -70, 20, 140);
+                        inspCtx.globalAlpha = 1;
+                    }
+                    if (dexSprites.enemy.complete && dexSprites.enemy.naturalWidth > 0) {
+                        const row = Math.floor((tick % 40) / 20);
+                        inspCtx.drawImage(dexSprites.enemy, 0, row * 16, 16, 16, -32, -32, 64, 64);
+                    } else {
+                        inspCtx.fillStyle = col;
+                        inspCtx.fillRect(-24, -24, 48, 48);
+                        inspCtx.fillStyle = '#fff';
+                        inspCtx.fillRect(-14, -8, 10, 12);
+                        inspCtx.fillRect(4, -8, 10, 12);
+                        inspCtx.fillStyle = '#0f172a';
+                        inspCtx.fillRect(-10, -4, 4, 6);
+                        inspCtx.fillRect(8, -4, 4, 6);
+                    }
+                    if (currentDexId === 'enemyGreen') {
+                        inspCtx.fillStyle = '#fffdf5';
+                        inspCtx.font = 'bold 24px Silkscreen, monospace';
+                        inspCtx.textAlign = 'center';
+                        inspCtx.fillText('?', 0, 44);
+                    }
+                } else if (currentDexId === 'box') {
+                    if (dexSprites.box.complete && dexSprites.box.naturalWidth > 0) {
+                        const frame = inspActionTimer > 0 ? (Math.floor(tick / 6) % 5) : 0;
+                        inspCtx.drawImage(dexSprites.box, frame * 36, 0, 36, 36, -36, -36, 72, 72);
+                    } else {
+                        inspCtx.fillStyle = '#b47b44';
+                        inspCtx.fillRect(-26, -26, 52, 52);
+                        inspCtx.strokeStyle = '#78350f';
+                        inspCtx.lineWidth = 5;
+                        inspCtx.strokeRect(-26, -26, 52, 52);
+                        inspCtx.fillStyle = '#78350f';
+                        inspCtx.fillRect(-20, -3, 40, 6);
+                    }
+                }
+                inspCtx.restore();
+                requestAnimationFrame(renderInspectorLoop);
+            }
+            requestAnimationFrame(renderInspectorLoop);
+
+            /* ===== 5. Arcade Wish-Vote Machine ===== */
+            const defaultWishes = [
+                { id: 'enemy', label: '新敵人（實裝綠色突襲光束怪）', votes: 14 },
+                { id: 'audio', label: '復古 8-bit 背景音樂與音效', votes: 19 },
+                { id: 'map', label: '更多迷宮關卡與障礙機關', votes: 11 },
+                { id: 'mobile', label: '手機觸控滑動操作優化', votes: 9 },
+                { id: 'item', label: '新掉落物與無敵護盾道具', votes: 7 }
+            ];
+
+            let wishState = JSON.parse(safeGet('blueThingWishes', 'null') || 'null') || defaultWishes;
+            let userVoted = JSON.parse(safeGet('blueThingUserVoted', '{}') || '{}');
+
+            function renderWishes() {
+                const total = wishState.reduce(function (acc, w) { return acc + w.votes; }, 0) || 1;
+                const listEl = document.getElementById('wishList');
+                listEl.innerHTML = wishState.map(function (w) {
+                    const pct = Math.round((w.votes / total) * 100);
+                    const votedClass = userVoted[w.id] ? ' voted' : '';
+                    return '<button type="button" class="wish-btn' + votedClass + '" data-wid="' + w.id + '">' +
+                        '<div class="wish-top"><span>' + (userVoted[w.id] ? '[已投] ' : '') + w.label + '</span><span>' + w.votes + ' 票 (' + pct + '%)</span></div>' +
+                        '<div class="wish-bar-track"><div class="wish-bar-fill" style="width:' + pct + '%"></div></div>' +
+                        '</button>';
+                }).join('');
+
+                listEl.querySelectorAll('.wish-btn').forEach(function (btn) {
+                    btn.addEventListener('click', function () {
+                        const id = btn.dataset.wid;
+                        const item = wishState.find(function (x) { return x.id === id; });
+                        if (!item) return;
+                        if (userVoted[id]) {
+                            item.votes = Math.max(0, item.votes - 1);
+                            delete userVoted[id];
+                        } else {
+                            item.votes += 1;
+                            userVoted[id] = true;
+                        }
+                        safeSet('blueThingWishes', JSON.stringify(wishState));
+                        safeSet('blueThingUserVoted', JSON.stringify(userVoted));
+                        renderWishes();
+                    });
+                });
+            }
+            renderWishes();
+
+            /* ===== 6. Direct Google Form Submission (Invisible POST) ===== */
+            const GOOGLE_FORM_ACTION = 'https://docs.google.com/forms/d/e/1FAIpQLSeP5kh0zAJD3hrSCqBXuZ_38MRF2K3V6SbwBgxtpeze__Z8eg/formResponse';
+            const fbForm = document.getElementById('directFeedbackForm');
+            const fbStatus = document.getElementById('fbStatusBanner');
+            const fbSubmitBtn = document.getElementById('fbSubmitBtn');
+
+            fbForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                const who = document.getElementById('fbWho').value.trim();
+                const dateVal = document.getElementById('fbVersionDate').value || '2026-12-27';
+                const bug = document.getElementById('fbBug').value.trim();
+                const visual = document.getElementById('fbVisual').value.trim();
+                let suggest = document.getElementById('fbSuggest').value.trim();
+
+                if (!who) {
+                    fbStatus.textContent = '請先填寫「Who are you?（你的名字／暱稱）」再送出。';
+                    fbStatus.className = 'feedback-status show is-error';
+                    return;
+                }
+
+                const votedLabels = wishState
+                    .filter(function (w) { return userVoted[w.id]; })
+                    .map(function (w) { return w.label; });
+                if (votedLabels.length > 0) {
+                    const wishNote = '[網頁許願投票: ' + votedLabels.join('、') + ']';
+                    suggest = suggest ? (suggest + '\n' + wishNote) : wishNote;
+                }
+
+                const parts = dateVal.split('-');
+                const params = new URLSearchParams();
+                params.append('entry.1944134797', who);
+                params.append('entry.1284708492_year', parts[0] || '2026');
+                params.append('entry.1284708492_month', String(Number(parts[1] || 12)));
+                params.append('entry.1284708492_day', String(Number(parts[2] || 27)));
+                params.append('entry.85588752', bug);
+                params.append('entry.670047259', visual);
+                params.append('entry.1150080805', suggest);
+
+                fbSubmitBtn.disabled = true;
+                fbSubmitBtn.textContent = '傳送中...';
+
+                fetch(GOOGLE_FORM_ACTION, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: params.toString()
+                }).then(function () {
+                    fbStatus.textContent = '已送出至 Google 表單後台，感謝 ' + who + ' 的試玩回饋！';
+                    fbStatus.className = 'feedback-status show';
+                    document.getElementById('fbBug').value = '';
+                    document.getElementById('fbVisual').value = '';
+                    document.getElementById('fbSuggest').value = '';
+                }).catch(function () {
+                    fbStatus.textContent = '傳送時發生網路錯誤，請改點右側「或開啟原版 Google 表單」填寫。';
+                    fbStatus.className = 'feedback-status show is-error';
+                }).finally(function () {
+                    fbSubmitBtn.disabled = false;
+                    fbSubmitBtn.textContent = '直接送出回饋';
+                });
+            });
+        })();
+    </script>
 </body>
 </html>
